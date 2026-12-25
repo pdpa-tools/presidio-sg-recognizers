@@ -15,7 +15,7 @@ The Personal Data Protection Act 2012 (PDPA) is Singapore's data protection law.
 |------------------|--------------------------------------------------|----------------|
 | `SG_NRIC`        | NRIC, S/T prefix                                 | Checksum       |
 | `SG_FIN`         | FIN, F/G/M prefix                                | Checksum       |
-| `SG_PHONE`       | Singapore phone: +65 / 0065 prefix optional, 3/6/8/9 leading digit | Format only |
+| `SG_PHONE`       | Singapore phone: +65 / 0065 prefix optional and part of the span, 3/6/8/9 leading digit | Format only |
 | `SG_POSTAL`      | 6-digit postal code with address-context scoring       | Context-boosted |
 | `INTERNAL_CODE`  | Configurable letter+digit code (default: 3 letters + 4 digits) | Format only |
 
@@ -95,6 +95,12 @@ Earlier community write-ups sometimes claim three distinct M-series tables; cros
 A bare 6-digit number is too ambiguous to flag on its own (phone last-six, reference numbers, year-month concatenations, the like). The postal recognizer ships with a low base score (0.3) and a context list of street suffixes, "Singapore", "Blk", and similar. Presidio's analyzer engine boosts the score when those context words appear within the proximity window, so address-shaped surroundings raise the postal candidate into the detection range while isolated 6-digit runs stay below it.
 
 A standalone "S" prefix is part of the match: "S123456", "S 123456" and "S(123456)" each come back as one span, so redacting it leaves no stray "S", and the unspaced form, which has no word boundary before its digits, is found at all. The prefix never joins a longer code: "S1234567" and "S123456D" do not match.
+
+### Phone numbers in longer digit runs
+
+Eight digits inside a longer run, such as "180000001", may be part of an account number, or a phone number with stray digits attached. `SG_PHONE` reports them at a score of 0.3, against 0.6 for a number that stands alone. The span takes the first eight digits that fit, so it can cover only part of the real number: "12345680000001" gives "34568000". Keep them if a missed number costs you more than a false match, as in redaction; otherwise set a score threshold above 0.3. Presidio's `AnalyzerEngine` raises the score when a context word such as "call" is nearby.
+
+Up to three whole phone numbers with nothing between them, as in text extracted from a table, keep the 0.6 score: "8000000180000002" comes back as two spans. `PHONE_FORMAT_RE` has no scores, so it matches only the 0.6 forms.
 
 ## Testing
 

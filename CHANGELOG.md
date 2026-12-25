@@ -7,6 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- `SG_PHONE` spans now cover only the number and its country code. A
+  space, line break, hyphen or opening bracket before a number with no
+  country code used to be part of the span (" 8000 0001", "(8000 0001"),
+  as did an opening bracket before the country code in
+  "(+65 8000 0001)", so a consumer that replaced the span lost that
+  character, and one that keyed on the span text saw one number as
+  several values. Spans for those forms are now narrower.
+- `SG_PHONE` now includes a bracketed country code followed by a space or
+  hyphen: "(+65) 8000 0001" is one span, where it used to give
+  " 8000 0001" and leave "(+65)" behind. Spans for that form are now
+  wider. A consumer that compared span text will see different values for
+  all of these forms.
+- `SG_PHONE` now scores eight digits inside a longer digit run 0.3
+  instead of 0.6: "180000001" still gives "80000001", but a consumer can
+  drop it with a score threshold. Such a match may be part of an account
+  number, or a phone number with an extra digit or stuck to other text. A
+  consumer with a threshold above 0.3 stops seeing these matches unless
+  Presidio's context boost raises them. Up to three whole numbers run
+  together keep the 0.6 score, one span each: "8000000180000002" gives
+  "80000001" and "80000002".
+- `PHONE_FORMAT_RE`, which has no scores, no longer matches eight digits
+  inside a longer digit run.
+
 ## [0.2.0] - 2026-10-18
 
 ### Changed

@@ -94,8 +94,36 @@ class TestPhoneFormatRegex:
             "006591234567",  # 0065 country code
         ],
     )
-    def test_matches_well_formed(self, text):
-        assert PHONE_FORMAT_RE.search(text) is not None
+    def test_matches_well_formed_in_full(self, text):
+        match = PHONE_FORMAT_RE.search(text)
+        assert match is not None
+        assert match.group() == text
+
+    @pytest.mark.parametrize(
+        ("text", "value"),
+        [
+            ("Call 8000 0001", "8000 0001"),
+            ("Call\n8000 0001", "8000 0001"),
+            ("(8000 0001)", "8000 0001"),
+            ("x-8000 0001", "8000 0001"),
+        ],
+    )
+    def test_without_a_country_code_only_the_number_matches(self, text, value):
+        assert PHONE_FORMAT_RE.search(text).group() == value
+
+    @pytest.mark.parametrize(
+        ("text", "value"),
+        [
+            ("(+65 8000 0001)", "+65 8000 0001"),
+            ("Call (+65) 8000 0001 now", "(+65) 8000 0001"),
+            ("Call (+65)80000001 now", "(+65)80000001"),
+            ("Call +6580000001 now", "+6580000001"),
+            ("Call 0065 8000 0001 now", "0065 8000 0001"),
+            ("Call 65-8000-0001 now", "65-8000-0001"),
+        ],
+    )
+    def test_a_country_code_is_part_of_the_match(self, text, value):
+        assert PHONE_FORMAT_RE.search(text).group() == value
 
     @pytest.mark.parametrize(
         "text",
@@ -108,6 +136,46 @@ class TestPhoneFormatRegex:
     )
     def test_does_not_match_other_shapes(self, text):
         assert PHONE_FORMAT_RE.search(text) is None
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "180000001",  # digit before
+            "800000011",  # digit after
+            "8000 00011",  # digit after, grouped
+            "+65800000011",  # digit after, with country code
+            "+650080000001",  # 65 followed by a number that is not a local one
+            "18000000180000002",  # digit before two joined numbers
+            "80000001800000021",  # digit after two joined numbers
+        ],
+    )
+    def test_does_not_match_inside_a_longer_digit_run(self, text):
+        assert PHONE_FORMAT_RE.search(text) is None
+
+    @pytest.mark.parametrize("text", ["Tel80000001", "80000001ext12", "80000001x", "S$80000001"])
+    def test_letters_and_symbols_may_touch_the_number(self, text):
+        assert PHONE_FORMAT_RE.search(text).group() == "80000001"
+
+    @pytest.mark.parametrize(
+        "numbers",
+        [
+            ["80000001", "80000002"],
+            ["80000001", "80000002", "80000003"],
+            ["80000001", "8000 0002", "80000003"],
+            ["+6580000001", "80000002", "80000003"],
+            ["8000 0001", "8000 0002", "8000 0003"],
+            ["80000001", "8000 0002"],
+            ["+6580000001", "80000002"],
+            ["+65 8000 0001", "+65 8000 0002"],
+            ["(+65) 8000 0001", "(+65) 8000 0002"],
+            ["6580000001", "6580000002"],
+            ["006580000001", "006580000002"],
+            ["65800001", "80000002"],  # a landline starting 65, not a country code
+        ],
+    )
+    def test_numbers_run_together_match_one_by_one(self, numbers):
+        found = [m.group() for m in PHONE_FORMAT_RE.finditer("".join(numbers))]
+        assert found == numbers
 
 
 class TestPostalFormatRegex:

@@ -89,6 +89,60 @@ def test_phone_detection_through_presidio():
     assert "SG_PHONE" in _entity_types(results)
 
 
+@pytest.mark.parametrize(
+    ("text", "start", "end"),
+    [
+        ("Call 8000 0001", 5, 14),
+        ("Call\n8000 0001", 5, 14),
+        ("(8000 0001)", 1, 10),
+        ("x-8000 0001", 2, 11),
+        ("(+65 8000 0001)", 1, 14),
+        ("(+65) 8000 0001", 0, 15),
+        ("+6580000001", 0, 11),
+        ("(+65)80000001", 0, 13),
+        ("0065 8000 0001", 0, 14),
+        ("65-8000-0001", 0, 12),
+    ],
+)
+def test_phone_span_is_exactly_the_number(text, start, end):
+    """The span covers the number and its country code, not what surrounds them."""
+    results = sg_phone.build_recognizer().analyze(
+        text=text, entities=["SG_PHONE"], nlp_artifacts=None
+    )
+    assert [(r.start, r.end) for r in results] == [(start, end)]
+
+
+@pytest.mark.parametrize(
+    ("text", "spans"),
+    [
+        ("Call 80000001", [(5, 13, 0.6)]),
+        ("Call 8000000180000002", [(5, 13, 0.6), (13, 21, 0.6)]),
+        ("Call 8000 00018000 0002", [(5, 14, 0.6), (14, 23, 0.6)]),
+        # Eight digits inside a longer run: reported, at a low score.
+        ("Ref 180000001", [(5, 13, 0.3)]),
+        ("Ref 800000011", [(4, 12, 0.3)]),
+        ("+65800000011", [(0, 11, 0.3)]),
+        # The first eight digits that fit win, so the span can be misaligned:
+        # here "34568000", not the "80000001" at the end.
+        ("12345680000001", [(2, 10, 0.3)]),
+        # Four joined numbers: each is reported once.
+        (
+            "80000001800000028000000380000004",
+            [(0, 8, 0.3), (8, 16, 0.6), (16, 24, 0.6), (24, 32, 0.3)],
+        ),
+        # The low-score pattern alone would read the leading 65 as a country
+        # code here, and overlap both numbers.
+        ("6580000180000002", [(0, 8, 0.6), (8, 16, 0.6)]),
+    ],
+)
+def test_phone_scores_and_spans_through_presidio(text, spans):
+    """Digits inside a longer run score low, and no two results overlap."""
+    results = sg_phone.build_recognizer().analyze(
+        text=text, entities=["SG_PHONE"], nlp_artifacts=None
+    )
+    assert sorted((r.start, r.end, r.score) for r in results) == spans
+
+
 def test_postal_format_matches_with_address_context():
     """The postal recognizer's regex matches a 6-digit run in address text.
 
