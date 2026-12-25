@@ -21,6 +21,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   " 8000 0001" and leave "(+65)" behind. Spans for that form are now
   wider. A consumer that compared span text will see different values for
   all of these forms.
+- `SG_PHONE` no longer matches eight digits inside a longer digit run:
+  "180000001" and "800000011" used to give "80000001". This also means a
+  phone number typed with an extra digit is no longer found. Up to three
+  whole numbers run together are still found, one span each:
+  "8000000180000002" gives "80000001" and "80000002". In a run of four
+  or more, some or all of the numbers are missed.
 
 ## [0.2.0] - 2026-10-18
 

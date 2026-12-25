@@ -96,6 +96,10 @@ A bare 6-digit number is too ambiguous to flag on its own (phone last-six, refer
 
 A standalone "S" prefix is part of the match: "S123456", "S 123456" and "S(123456)" each come back as one span, so redacting it leaves no stray "S", and the unspaced form, which has no word boundary before its digits, is found at all. The prefix never joins a longer code: "S1234567" and "S123456D" do not match.
 
+### Phone numbers in longer digit runs
+
+`SG_PHONE` skips eight digits that are part of a longer run, such as an account number: "180000001" does not match. The exception is up to three whole phone numbers with nothing between them, which text extracted from a table often contains: "8000000180000002" comes back as two spans. In a run of four or more, some or all of the numbers are missed, and a phone number typed with an extra digit is not found.
+
 ## Testing
 
 ```bash

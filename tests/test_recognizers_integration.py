@@ -112,6 +112,23 @@ def test_phone_span_is_exactly_the_number(text, start, end):
     assert [(r.start, r.end) for r in results] == [(start, end)]
 
 
+@pytest.mark.parametrize(
+    ("text", "spans"),
+    [
+        ("Ref 180000001", []),
+        ("Ref 800000011", []),
+        ("Call 8000000180000002", [(5, 13), (13, 21)]),
+        ("Call 8000 00018000 0002", [(5, 14), (14, 23)]),
+    ],
+)
+def test_phone_digit_boundaries_through_presidio(text, spans):
+    """Longer digit runs are skipped unless they are whole numbers run together."""
+    results = sg_phone.build_recognizer().analyze(
+        text=text, entities=["SG_PHONE"], nlp_artifacts=None
+    )
+    assert sorted((r.start, r.end) for r in results) == spans
+
+
 def test_postal_format_matches_with_address_context():
     """The postal recognizer's regex matches a 6-digit run in address text.
 
