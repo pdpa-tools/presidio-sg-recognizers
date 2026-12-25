@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `SG_POSTAL` now matches "Singapore123456", with no space before the
+  digits.
+- `SG_POSTAL` now matches a postal code split 3 + 3 by one space, one
+  no-break space or one line break, directly after "Singapore" or a
+  standalone "S": "Singapore 123 456", "S 123 456", "S(123 456)". A
+  comma, a line break, or both may come before the digits. After
+  "Singapore" the span is the digits only; with an "S" it includes the
+  prefix and brackets. "123 456" anywhere else still does not match, nor
+  does "Singapore 123 456 789". Existing matches keep their spans, and
+  every match keeps the 0.3 score.
+- Known limits of the split form: an amount directly after the prefix
+  matches ("Singapore 123 456 people"), and digits ending in "000" are
+  refused, so that "Singapore 100 000 people" does not match.
+
 ## [0.3.0] - 2026-12-25
 
 ### Changed

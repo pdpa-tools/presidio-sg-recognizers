@@ -169,6 +169,41 @@ def test_postal_span_includes_an_s_prefix():
     assert [text[r.start : r.end] for r in results] == ["S123456"]
 
 
+@pytest.mark.parametrize(
+    ("text", "spans"),
+    [
+        # Unchanged from 0.3.0.
+        ("123456", [(0, 6)]),
+        ("Singapore 123456", [(10, 16)]),
+        ("S123456", [(0, 7)]),
+        ("S 123456", [(0, 8)]),
+        ("S(123456)", [(0, 9)]),
+        ("Singapore 123456 123456", [(10, 16), (17, 23)]),
+        # New.
+        ("Singapore123456", [(9, 15)]),
+        ("SINGAPORE 123 456", [(10, 17)]),
+        ("Singapore 123\u00a0456", [(10, 17)]),
+        ("Singapore, 123\n456", [(11, 18)]),
+        ("Singapore,\n123 456", [(11, 18)]),
+        ("Singapore (123 456)", [(11, 18)]),
+        ("Singapore S 123 456", [(10, 19)]),
+        ("S(123 456)", [(0, 10)]),
+        ("amount 123 456 paid", []),
+        ("Singapore 123 456 789", []),
+        ("Singapore 123 4567", []),
+        ("Singapore1234567", []),
+        ("Singapore 100 000 people", []),
+    ],
+)
+def test_postal_spans_and_scores_through_presidio(text, spans):
+    """Presidio and POSTAL_FORMAT_RE agree, although they use different engines."""
+    results = sg_postal.build_recognizer().analyze(
+        text=text, entities=["SG_POSTAL"], nlp_artifacts=None
+    )
+    assert sorted((r.start, r.end, r.score) for r in results) == [(*s, 0.3) for s in spans]
+    assert [m.span() for m in sg_postal.POSTAL_FORMAT_RE.finditer(text)] == spans
+
+
 def test_internal_code_detection_through_presidio():
     """Two distinct internal codes in a sentence both surface as INTERNAL_CODE.
 

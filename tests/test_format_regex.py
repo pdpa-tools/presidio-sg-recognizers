@@ -216,6 +216,89 @@ class TestPostalFormatRegex:
     def test_without_a_standalone_s_only_the_digits_match(self, text, value):
         assert POSTAL_FORMAT_RE.search(text).group() == value
 
+    @pytest.mark.parametrize(
+        ("text", "value"),
+        [
+            ("Singapore123456", "123456"),
+            ("SINGAPORE123456", "123456"),
+            ("Singapore 123 456", "123 456"),
+            ("singapore 123 456.", "123 456"),
+            ("Singapore 123\u00a0456", "123\u00a0456"),
+            ("Singapore\u00a0123 456", "123 456"),
+            ("Singapore123 456", "123 456"),
+            ("Singapore, 123 456", "123 456"),
+            ("Singapore (123 456)", "123 456"),
+            ("Singapore\n123 456", "123 456"),
+            ("Singapore,\n123 456", "123 456"),
+            ("Singapore, \r\n    123 456", "123 456"),
+            ("Singapore    ,    \r\n    123 456", "123 456"),  # widest separator
+            ("Singapore 123\n456", "123\n456"),
+            ("Singapore 123\r\n456", "123\r\n456"),
+            ("Singapore 123 \n  456", "123 \n  456"),
+            ("Singapore 123 456\n8000 0001", "123 456"),  # a phone on the next line
+            ("Singapore 123 456, 8000 0001", "123 456"),
+        ],
+    )
+    def test_after_singapore_only_the_digits_match(self, text, value):
+        assert [m.group() for m in POSTAL_FORMAT_RE.finditer(text)] == [value]
+
+    @pytest.mark.parametrize(
+        "value",
+        [
+            "S 123 456",
+            "s 123 456",
+            "S123 456",
+            "S(123 456)",
+            "S (123 456)",
+            "S 123\u00a0456",
+            "S 123\n456",
+            "S(123\n456)",
+            "S\n123 456",
+            "S,\n123 456",
+        ],
+    )
+    def test_an_s_prefix_is_part_of_a_match_with_a_gap(self, value):
+        assert [m.group() for m in POSTAL_FORMAT_RE.finditer(f"({value}) now")] == [value]
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "amount 123 456 paid",
+            "123 456",
+            "Singapore has 123 456",
+            "Singapore 123,456",
+            "Singapore 123, 456",
+            "Singapore 123-456",
+            "Singapore 123  456",  # two spaces
+            "Singapore 123\n\n456",  # two line breaks
+            "Singapore\n\n123 456",
+            "Singapore,, 123 456",
+            "Singapore\n, 123 456",
+            "Singapore,\n\n123 456",
+            "Singapore,\n(123 456)",
+            "Singapore 123 456 789",
+            "Singapore 123 456\u00a0789",
+            "Singapore 123 456,789",
+            "Singapore 123 456.78",
+            "Singapore 123 4567",
+            "Singapore 1234 456",
+            "Singapore1234567",
+            "Singapore 123 456D",
+            "S 123 456 789",
+            "S(123 456 789)",
+            "S 123 4567",
+            "AS 123 456",
+            "Singapore's 123 456 residents",
+            "Singapore\u2019s 123 456 residents",
+        ],
+    )
+    def test_a_gap_is_refused_elsewhere(self, text):
+        assert POSTAL_FORMAT_RE.search(text) is None
+
+    @pytest.mark.parametrize("text", ["Singapore 100 000 people", "S 100 000", "S(100\n000)"])
+    def test_a_round_thousand_with_a_gap_is_an_amount(self, text):
+        assert POSTAL_FORMAT_RE.search(text) is None
+
 
 class TestInternalCodeFormatRegex:
     @pytest.mark.parametrize(
