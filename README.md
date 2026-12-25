@@ -15,7 +15,7 @@ The Personal Data Protection Act 2012 (PDPA) is Singapore's data protection law.
 |------------------|--------------------------------------------------|----------------|
 | `SG_NRIC`        | NRIC, S/T prefix                                 | Checksum       |
 | `SG_FIN`         | FIN, F/G/M prefix                                | Checksum       |
-| `SG_PHONE`       | Singapore phone: +65 / 0065 prefix optional, 3/6/8/9 leading digit | Format only |
+| `SG_PHONE`       | Singapore phone: +65 / 0065 prefix optional and part of the span, 3/6/8/9 leading digit | Format only |
 | `SG_POSTAL`      | 6-digit postal code with address-context scoring       | Context-boosted |
 | `INTERNAL_CODE`  | Configurable letter+digit code (default: 3 letters + 4 digits) | Format only |
 

@@ -94,8 +94,36 @@ class TestPhoneFormatRegex:
             "006591234567",  # 0065 country code
         ],
     )
-    def test_matches_well_formed(self, text):
-        assert PHONE_FORMAT_RE.search(text) is not None
+    def test_matches_well_formed_in_full(self, text):
+        match = PHONE_FORMAT_RE.search(text)
+        assert match is not None
+        assert match.group() == text
+
+    @pytest.mark.parametrize(
+        ("text", "value"),
+        [
+            ("Call 8000 0001", "8000 0001"),
+            ("Call\n8000 0001", "8000 0001"),
+            ("(8000 0001)", "8000 0001"),
+            ("x-8000 0001", "8000 0001"),
+        ],
+    )
+    def test_without_a_country_code_only_the_number_matches(self, text, value):
+        assert PHONE_FORMAT_RE.search(text).group() == value
+
+    @pytest.mark.parametrize(
+        ("text", "value"),
+        [
+            ("(+65 8000 0001)", "+65 8000 0001"),
+            ("Call (+65) 8000 0001 now", "(+65) 8000 0001"),
+            ("Call (+65)80000001 now", "(+65)80000001"),
+            ("Call +6580000001 now", "+6580000001"),
+            ("Call 0065 8000 0001 now", "0065 8000 0001"),
+            ("Call 65-8000-0001 now", "65-8000-0001"),
+        ],
+    )
+    def test_a_country_code_is_part_of_the_match(self, text, value):
+        assert PHONE_FORMAT_RE.search(text).group() == value
 
     @pytest.mark.parametrize(
         "text",

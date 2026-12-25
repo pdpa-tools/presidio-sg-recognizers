@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- `SG_PHONE` spans now cover only the number and its country code. A
+  space, line break, hyphen or opening bracket before a number with no
+  country code used to be part of the span (" 8000 0001", "(8000 0001"),
+  as did an opening bracket before the country code in
+  "(+65 8000 0001)", so a consumer that replaced the span lost that
+  character, and one that keyed on the span text saw one number as
+  several values. Spans for those forms are now narrower.
+- `SG_PHONE` now includes a bracketed country code followed by a space or
+  hyphen: "(+65) 8000 0001" is one span, where it used to give
+  " 8000 0001" and leave "(+65)" behind. Spans for that form are now
+  wider. A consumer that compared span text will see different values for
+  all of these forms.
+
 ## [0.2.0] - 2026-10-18
 
 ### Changed

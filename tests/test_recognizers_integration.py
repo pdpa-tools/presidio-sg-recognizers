@@ -89,6 +89,29 @@ def test_phone_detection_through_presidio():
     assert "SG_PHONE" in _entity_types(results)
 
 
+@pytest.mark.parametrize(
+    ("text", "start", "end"),
+    [
+        ("Call 8000 0001", 5, 14),
+        ("Call\n8000 0001", 5, 14),
+        ("(8000 0001)", 1, 10),
+        ("x-8000 0001", 2, 11),
+        ("(+65 8000 0001)", 1, 14),
+        ("(+65) 8000 0001", 0, 15),
+        ("+6580000001", 0, 11),
+        ("(+65)80000001", 0, 13),
+        ("0065 8000 0001", 0, 14),
+        ("65-8000-0001", 0, 12),
+    ],
+)
+def test_phone_span_is_exactly_the_number(text, start, end):
+    """The span covers the number and its country code, not what surrounds them."""
+    results = sg_phone.build_recognizer().analyze(
+        text=text, entities=["SG_PHONE"], nlp_artifacts=None
+    )
+    assert [(r.start, r.end) for r in results] == [(start, end)]
+
+
 def test_postal_format_matches_with_address_context():
     """The postal recognizer's regex matches a 6-digit run in address text.
 
