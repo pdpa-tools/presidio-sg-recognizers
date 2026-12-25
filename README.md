@@ -98,7 +98,9 @@ A standalone "S" prefix is part of the match: "S123456", "S 123456" and "S(12345
 
 ### Phone numbers in longer digit runs
 
-`SG_PHONE` skips eight digits that are part of a longer run, such as an account number: "180000001" does not match. The exception is up to three whole phone numbers with nothing between them, which text extracted from a table often contains: "8000000180000002" comes back as two spans. In a run of four or more, some or all of the numbers are missed, and a phone number typed with an extra digit is not found.
+Eight digits inside a longer run, such as "180000001", may be part of an account number, or a phone number with stray digits attached. `SG_PHONE` reports them at a score of 0.3, against 0.6 for a number that stands alone. The span takes the first eight digits that fit, so it can cover only part of the real number: "12345680000001" gives "34568000". Keep them if a missed number costs you more than a false match, as in redaction; otherwise set a score threshold above 0.3. Presidio's `AnalyzerEngine` raises the score when a context word such as "call" is nearby.
+
+Up to three whole phone numbers with nothing between them, as in text extracted from a table, keep the 0.6 score: "8000000180000002" comes back as two spans. `PHONE_FORMAT_RE` has no scores, so it matches only the 0.6 forms.
 
 ## Testing
 

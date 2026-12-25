@@ -21,12 +21,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   " 8000 0001" and leave "(+65)" behind. Spans for that form are now
   wider. A consumer that compared span text will see different values for
   all of these forms.
-- `SG_PHONE` no longer matches eight digits inside a longer digit run:
-  "180000001" and "800000011" used to give "80000001". This also means a
-  phone number typed with an extra digit is no longer found. Up to three
-  whole numbers run together are still found, one span each:
-  "8000000180000002" gives "80000001" and "80000002". In a run of four
-  or more, some or all of the numbers are missed.
+- `SG_PHONE` now scores eight digits inside a longer digit run 0.3
+  instead of 0.6: "180000001" still gives "80000001", but a consumer can
+  drop it with a score threshold. Such a match may be part of an account
+  number, or a phone number with an extra digit or stuck to other text. A
+  consumer with a threshold above 0.3 stops seeing these matches unless
+  Presidio's context boost raises them. Up to three whole numbers run
+  together keep the 0.6 score, one span each: "8000000180000002" gives
+  "80000001" and "80000002".
+- `PHONE_FORMAT_RE`, which has no scores, no longer matches eight digits
+  inside a longer digit run.
 
 ## [0.2.0] - 2026-10-18
 

@@ -11,10 +11,13 @@ The span is the number with its country code, including the brackets in
 "(+65)". Spaces, line breaks, hyphens and brackets around the whole
 number are left out, so replacing the span keeps the surrounding text.
 
-A number inside a longer digit run is not matched ("180000001"), unless
-the run is whole numbers written with nothing between them, as text
-extracted from a table often is. "8000000180000002" gives two spans. Up
-to three numbers are supported; in a longer run some are missed.
+Up to three whole numbers written with nothing between them, as in text
+extracted from a table, each get their own span: "8000000180000002"
+gives two. Any other eight digits inside a longer digit run
+("180000001") may be part of an account number, or a phone number stuck
+to other digits. The recognizer reports them at a low score, so the
+consuming pipeline can keep or drop them with a score threshold.
+PHONE_FORMAT_RE does not match them.
 
 Generic-looking 8-digit sequences without the leading SG prefix
 constraint are not matched. Presidio's built-in PHONE_NUMBER recogniser
@@ -70,6 +73,12 @@ _PHONE_REGEX: str = (
     rf"(?:\({_CC}\)[\s\-]?|\+65[\s\-]?|{_START}(?:(?:65|0065)[\s\-]?)?){_LOCAL}{_END}"
 )
 
+# The same forms with no check on the digits around them.
+_LOOSE_REGEX: str = rf"(?:\({_CC}\)[\s\-]?|{_CC}[\s\-]?)?{_LOCAL}"
+
+_SCORE: float = 0.6
+_LOOSE_SCORE: float = 0.3
+
 _CONTEXT: tuple[str, ...] = (
     "phone",
     "mobile",
@@ -86,7 +95,19 @@ def build_recognizer() -> PatternRecognizer:
     """Return a Presidio PatternRecognizer for Singapore phone numbers."""
     from presidio_analyzer import Pattern, PatternRecognizer
 
-    return PatternRecognizer(
+    class _SGPhoneRecognizer(PatternRecognizer):
+        def analyze(self, *args, **kwargs):
+            # Presidio drops a result that lies inside a better one, but
+            # keeps one that only partly overlaps it.
+            results = super().analyze(*args, **kwargs)
+            sure = [r for r in results if r.score >= _SCORE]
+            return sure + [
+                r
+                for r in results
+                if r.score < _SCORE and not any(r.start < s.end and s.start < r.end for s in sure)
+            ]
+
+    return _SGPhoneRecognizer(
         supported_entity=SG_PHONE_ENTITY,
         patterns=[
             Pattern(
@@ -96,7 +117,12 @@ def build_recognizer() -> PatternRecognizer:
                 # confirm. Downstream pipelines (such as an LLM-as-judge
                 # layer) can disambiguate ambiguous 8-digit-shaped
                 # strings in context.
-                score=0.6,
+                score=_SCORE,
+            ),
+            Pattern(
+                name="SG phone inside a longer digit run",
+                regex=_LOOSE_REGEX,
+                score=_LOOSE_SCORE,
             ),
         ],
         context=list(_CONTEXT),
